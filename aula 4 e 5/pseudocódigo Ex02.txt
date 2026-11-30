@@ -1,0 +1,12 @@
+LEIA estado, total
+
+SE estado === SP ENTÃO frete = 10
+SE estado === RJ OU MG ENTÃO frete = 15
+SENÃO frete = 25
+
+SE total = 200 ENTÃO frete = 0
+ESCREVA Para compras a partir de R$200,00 seu frete tem 100% de desconto.
+SE total >= 100 > 200 ENTÃO frete * 0.5
+ESCREVA Para compras a partir de R$100,00 seu frete tem 50% de desconto.
+SENÃO ESCREVA Valor do frete.
+
