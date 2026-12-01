@@ -28,12 +28,8 @@ function diasNoMes(mes, ano) {
 console.log("dias no mes", diasNoMes(mes, ano));
 
 function dataValida(dia, mes, ano) {
-  const diaValido = dia >= 1 && dia <= 31 && dia;
-  const mesValido = mes >= 1 && mes <= 12 && mes;
-
-  if (!diaValido || !mesValido) return false;
-  if (!diasNoMes(mes, ano)) return false;
   if (dia > diasNoMes(mes, ano)) return false;
+  if (!diasNoMes(mes, ano)) return false;
   if (diasNoMes(mes, ano) !== 29 && !ehBissexto(ano)) return false;
 
   return true;
