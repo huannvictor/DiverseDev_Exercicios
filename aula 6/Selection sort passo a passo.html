@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Selection sort passo a passo</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&family=Lato:wght@400;700&family=Fira+Code:wght@400;600&display=swap">
+<style>
+/* Layout: palco com as barras à esquerda, código e legenda à direita; controles logo abaixo do palco. */
+:root {
+  --bg: #FFFBF0; --surface: #ECEDF3; --ink: #181C23; --muted: #5B6068;
+  --accent: #2371FF; --accent-soft: #C4D2F8; --ok: #9DF09D; --ok-soft: #DAF9DA;
+  --bar: #C9CDD8; --code-bg: #181C23; --code-ink: #FFFBF0; --code-hl: #2F3A52; --warn: #B3261E;
+  --display: "Ubuntu", "Trebuchet MS", sans-serif;
+  --body: "Lato", Arial, sans-serif;
+  --mono: "Fira Code", "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #12151B; --surface: #1F242E; --ink: #F3EFE3; --muted: #A6ACB7;
+    --accent: #6FA0FF; --accent-soft: #263A66; --ok: #3FBF55; --ok-soft: #1E3A26;
+    --bar: #4A5163; --code-bg: #0B0D11; --code-ink: #F3EFE3; --code-hl: #26324D; --warn: #FF8A80;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #12151B; --surface: #1F242E; --ink: #F3EFE3; --muted: #A6ACB7;
+  --accent: #6FA0FF; --accent-soft: #263A66; --ok: #3FBF55; --ok-soft: #1E3A26;
+  --bar: #4A5163; --code-bg: #0B0D11; --code-ink: #F3EFE3; --code-hl: #26324D; --warn: #FF8A80;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 500; font-size: 28px; color: var(--accent); margin: 0; text-wrap: balance; }
+.lede { margin: 4px 0 0; max-width: 65ch; }
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; }
+.seg { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; gap: 4px; }
+.seg button { border: 0; background: transparent; color: var(--ink); font: 700 14px var(--body); padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+@media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border-radius: 14px; padding: 16px; min-width: 0; }
+.stage { display: flex; flex-direction: column; gap: 12px; }
+.bars { display: flex; align-items: flex-end; justify-content: center; gap: 8px; height: 250px; }
+.bar { flex: 1; max-width: 72px; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch;
+       gap: 4px; border: 0; background: transparent; padding: 0; color: var(--ink); font: inherit; }
+.bar .v { font: 700 16px var(--mono); text-align: center; font-variant-numeric: tabular-nums; }
+.bar .b { background: var(--bar); border-radius: 8px 8px 3px 3px; border: 3px solid transparent; transition: height .25s ease, background-color .2s ease; }
+.bar .ix { font: 12px var(--mono); color: var(--muted); text-align: center; }
+.bar.cmp .b { background: var(--accent); }
+.bar.min .b { border-color: var(--ink); }
+.bar.sorted .b { background: var(--ok); }
+.bar.pick { cursor: pointer; }
+.bar.pick:hover .b { border-color: var(--accent); }
+.bar:focus-visible, button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.say { background: var(--bg); border-radius: 10px; padding: 12px 14px; min-height: 68px; font-size: 16px; }
+.say .fb { font-weight: 700; }
+.say .fb.err { color: var(--warn); }
+.ask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 2px solid var(--ink); background: transparent; color: var(--ink); font: 700 14px var(--body); padding: 9px 16px; border-radius: 10px; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+:root[data-theme="dark"] .btn.primary { color: #0B0D11; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0B0D11; } }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+label.small, .small { font-size: 13px; color: var(--muted); }
+input[type="text"] { font: 15px var(--mono); padding: 9px 10px; border-radius: 10px; border: 2px solid var(--muted); background: var(--bg); color: var(--ink); width: 210px; max-width: 100%; }
+input[type="range"] { accent-color: var(--accent); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+.stat b { display: block; font: 600 24px var(--mono); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 13px; color: var(--muted); }
+pre { margin: 0; background: var(--code-bg); color: var(--code-ink); border-radius: 10px; padding: 12px 0; font: 13.5px/1.6 var(--mono); overflow-x: auto; }
+pre span { display: block; padding: 0 14px; white-space: pre; }
+pre span.on { background: var(--code-hl); box-shadow: inset 4px 0 0 var(--ok); }
+h2 { font-family: var(--display); font-weight: 500; font-size: 17px; margin: 0 0 8px; color: var(--accent); }
+.side { display: flex; flex-direction: column; gap: 16px; }
+.legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.legend i { display: inline-block; width: 18px; height: 14px; border-radius: 4px; margin-right: 8px; vertical-align: -2px; background: var(--bar); border: 3px solid transparent; }
+.legend .l-cmp { background: var(--accent); } .legend .l-min { border-color: var(--ink); } .legend .l-ok { background: var(--ok); }
+.err { color: var(--warn); font-size: 13px; min-height: 18px; }
+@media (prefers-reduced-motion: reduce) { .bar .b { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1 id="titulo"></h1>
+      <p class="lede" id="lede"></p>
+    </div>
+    <div class="seg" role="group" aria-label="Modo">
+      <button type="button" id="modo-assistir" aria-pressed="true">Assistir</button>
+      <button type="button" id="modo-decidir" aria-pressed="false">Você decide</button>
+    </div>
+  </div>
+
+  <div class="cols">
+    <section class="panel stage" aria-label="Lista">
+      <div class="bars" id="barras"></div>
+      <div class="say" id="fala" aria-live="polite"></div>
+      <div class="row">
+        <button type="button" class="btn" id="voltar">Voltar</button>
+        <button type="button" class="btn primary" id="proximo">Próximo passo</button>
+        <button type="button" class="btn" id="tocar">Reproduzir</button>
+        <label class="small" for="velocidade">Velocidade</label>
+        <input type="range" id="velocidade" min="1" max="5" value="3">
+        <span class="small" id="progresso"></span>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="n-comp">0</b><span>comparações</span></div>
+        <div class="stat"><b id="n-troca">0</b><span>trocas</span></div>
+        <div class="stat"><b id="n-pass">0</b><span id="l-pass">passada</span></div>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel">
+        <h2>O código</h2>
+        <pre id="codigo" aria-label="Código do algoritmo"></pre>
+      </section>
+      <section class="panel">
+        <h2>Como ler as barras</h2>
+        <ul class="legend" id="legenda"></ul>
+      </section>
+      <section class="panel">
+        <h2>Teste com os seus números</h2>
+        <div class="row">
+          <input type="text" id="entrada" aria-label="Números separados por vírgula" value="">
+          <button type="button" class="btn" id="aplicar">Usar estes</button>
+          <button type="button" class="btn" id="sortear">Sortear</button>
+        </div>
+        <div class="err" id="erro" aria-live="polite"></div>
+        <p class="small" style="margin:0">De 3 a 10 números, de 1 a 99, separados por vírgula.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const ALGO = "selection";
+const INFO = {
+  bubble: {
+    titulo: "Bubble sort passo a passo",
+    lede: "Compara vizinhos e troca os que estão fora de ordem. A cada passada, o maior valor que sobrou vai para o fim.",
+    codigo: [
+      "for (let i = 0; i < n - 1; i++) {",
+      "  for (let j = 0; j < n - 1 - i; j++) {",
+      "    if (lista[j] > lista[j + 1]) {",
+      "      trocar(lista, j, j + 1);",
+      "    }",
+      "  }",
+      "}",
+    ],
+    legenda: [["l-cmp", "Azul: os dois vizinhos sendo comparados"], ["l-ok", "Verde: já está no lugar definitivo"], ["", "Cinza: ainda não ordenado"]],
+    decidir: "Em cada comparação, você diz se os dois vizinhos trocam ou não.",
+  },
+  selection: {
+    titulo: "Selection sort passo a passo",
+    lede: "Procura o menor valor da parte não ordenada e coloca no começo dela. A cada passada, um valor fica no lugar definitivo.",
+    codigo: [
+      "for (let i = 0; i < n - 1; i++) {",
+      "  let menor = i;",
+      "  for (let j = i + 1; j < n; j++) {",
+      "    if (lista[j] < lista[menor]) menor = j;",
+      "  }",
+      "  trocar(lista, i, menor);",
+      "}",
+    ],
+    legenda: [["l-cmp", "Azul: o valor que está sendo olhado agora"], ["l-min", "Contorno: o menor encontrado até aqui"], ["l-ok", "Verde: já está no lugar definitivo"], ["", "Cinza: ainda não ordenado"]],
+    decidir: "Em cada passada, você clica no menor número da parte ainda não ordenada.",
+  },
+};
+
+function passosBubble(entrada) {
+  const a = [...entrada], n = a.length, passos = [];
+  let comps = 0, trocas = 0, pass = 0, lo = 0, hi = n;
+  const foto = (o) => passos.push({ arr: [...a], comps, trocas, pass, lo, hi, ...o });
+  foto({ tipo: "inicio", linha: -1, texto: "Lista inicial. Vamos comparar os vizinhos, da esquerda para a direita." });
+  for (let i = 0; i < n - 1; i++) {
+    pass = i + 1;
+    for (let j = 0; j < n - 1 - i; j++) {
+      comps++;
+      const troca = a[j] > a[j + 1];
+      foto({ tipo: "comparar", x: j, y: j + 1, troca, linha: 2,
+        pergunta: `Passada ${pass}: ${a[j]} e ${a[j + 1]} são vizinhos. Eles trocam de lugar?`,
+        texto: troca ? `${a[j]} é maior que ${a[j + 1]}: estão fora de ordem, então trocam.`
+                     : `${a[j]} não é maior que ${a[j + 1]}: ficam como estão.` });
+      if (troca) {
+        const t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; trocas++;
+        foto({ tipo: "trocar", x: j, y: j + 1, linha: 3, texto: `Trocou: agora ${a[j]} vem antes de ${a[j + 1]}.` });
+      }
+    }
+    hi = n - 1 - i;
+    foto({ tipo: "fim-passada", linha: 0, texto: `Fim da passada ${pass}: o ${a[hi]} chegou ao lugar definitivo.` });
+  }
+  hi = 0;
+  foto({ tipo: "fim", linha: -1, texto: `Lista ordenada com ${comps} comparações e ${trocas} trocas.` });
+  return passos;
+}
+
+function passosSelection(entrada) {
+  const a = [...entrada], n = a.length, passos = [];
+  let comps = 0, trocas = 0, pass = 0, lo = 0, hi = n;
+  const foto = (o) => passos.push({ arr: [...a], comps, trocas, pass, lo, hi, ...o });
+  foto({ tipo: "inicio", linha: -1, texto: "Lista inicial. Em cada passada, vamos procurar o menor valor da parte não ordenada." });
+  for (let i = 0; i < n - 1; i++) {
+    pass = i + 1;
+    let m = i, certo = i;
+    for (let k = i + 1; k < n; k++) if (a[k] < a[certo]) certo = k;
+    const inicio = passos.length;
+    foto({ tipo: "inicio-passada", min: m, certo, linha: 1,
+      pergunta: `Passada ${pass}: clique no menor número da parte ainda não ordenada.`,
+      texto: `Passada ${pass}: procurar o menor da posição ${i} até a ${n - 1}. Começamos supondo que é o ${a[i]}.` });
+    for (let j = i + 1; j < n; j++) {
+      comps++;
+      const menor = a[j] < a[m];
+      foto({ tipo: "comparar", x: j, min: m, linha: 3,
+        texto: menor ? `${a[j]} é menor que ${a[m]}: temos um novo menor.`
+                     : `${a[j]} não é menor que ${a[m]}: o menor continua sendo ${a[m]}.` });
+      if (menor) m = j;
+    }
+    if (m !== i) {
+      const t = a[i]; a[i] = a[m]; a[m] = t; trocas++;
+      lo = i + 1;
+      foto({ tipo: "trocar", x: i, y: m, linha: 5, texto: `O menor da passada é ${a[i]}: trocou de lugar com ${a[m]} e ficou na posição definitiva.` });
+    } else {
+      lo = i + 1;
+      foto({ tipo: "trocar", x: i, y: i, linha: 5, texto: `O menor da passada é ${a[i]} e já estava no lugar: não precisa trocar.` });
+    }
+    passos[inicio].salto = passos.length - 1;
+  }
+  lo = n;
+  foto({ tipo: "fim", linha: -1, texto: `Lista ordenada com ${comps} comparações e ${trocas} trocas.` });
+  return passos;
+}
+
+const $ = (id) => document.getElementById(id);
+const info = INFO[ALGO];
+let lista = [5, 2, 8, 1, 9, 3];
+let passos = [], idx = 0, modo = "assistir", timer = null, placar = { ok: 0, err: 0 }, retorno = null;
+
+function montar() {
+  passos = ALGO === "bubble" ? passosBubble(lista) : passosSelection(lista);
+  idx = 0; placar = { ok: 0, err: 0 }; retorno = null; parar();
+  $("entrada").value = lista.join(", ");
+  desenhar();
+}
+
+function ehPergunta(p) {
+  if (modo !== "decidir") return false;
+  return ALGO === "bubble" ? p.tipo === "comparar" : p.tipo === "inicio-passada";
+}
+
+function desenhar() {
+  const p = passos[idx], n = p.arr.length, max = Math.max(...p.arr);
+  const pergunta = ehPergunta(p);
+  const barras = $("barras");
+  barras.innerHTML = "";
+  p.arr.forEach((v, k) => {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.className = "bar";
+    const ordenado = k < p.lo || k >= p.hi;
+    let estado = ordenado ? "no lugar definitivo" : "não ordenado";
+    if (ordenado) el.classList.add("sorted");
+    const emFoco = (p.tipo === "comparar" || p.tipo === "trocar") && (k === p.x || k === p.y);
+    if (emFoco && !(pergunta && ALGO === "selection")) { el.classList.add("cmp"); estado = "em comparação"; }
+    if (ALGO === "selection" && !pergunta && p.min === k && p.tipo !== "trocar") { el.classList.add("min"); estado += ", menor até aqui"; }
+    const podeClicar = pergunta && ALGO === "selection";
+    if (podeClicar) { el.classList.add("pick"); el.addEventListener("click", () => escolher(k)); } else { el.disabled = true; }
+    el.setAttribute("aria-label", `Posição ${k}, valor ${v}, ${estado}`);
+    el.innerHTML = `<span class="v">${v}</span><span class="b" style="height:${Math.max(8, Math.round(v / max * 170))}px"></span><span class="ix">${k}</span>`;
+    barras.appendChild(el);
+  });
+
+  const fala = $("fala");
+  fala.innerHTML = "";
+  if (retorno) {
+    const fb = document.createElement("div");
+    fb.className = "fb" + (retorno.ok ? "" : " err");
+    fb.textContent = retorno.msg;
+    fala.appendChild(fb);
+  }
+  const t = document.createElement("div");
+  t.textContent = pergunta ? p.pergunta : p.texto;
+  fala.appendChild(t);
+  if (pergunta && ALGO === "bubble") {
+    const ask = document.createElement("div");
+    ask.className = "ask";
+    [["Trocar", true], ["Não trocar", false]].forEach(([rot, val]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "btn primary"; b.textContent = rot;
+      b.addEventListener("click", () => responder(val));
+      ask.appendChild(b);
+    });
+    fala.appendChild(ask);
+  }
+
+  $("n-comp").textContent = p.comps;
+  $("n-troca").textContent = p.trocas;
+  $("n-pass").textContent = p.pass;
+  $("l-pass").textContent = `passada, de ${n - 1}`;
+  [...$("codigo").children].forEach((s, k) => s.classList.toggle("on", k === p.linha));
+
+  const fim = idx === passos.length - 1;
+  $("proximo").disabled = fim || pergunta;
+  $("voltar").disabled = idx === 0 || modo === "decidir";
+  $("tocar").disabled = fim || modo === "decidir";
+  $("velocidade").disabled = modo === "decidir";
+  $("progresso").textContent = modo === "decidir"
+    ? `Acertos: ${placar.ok}  Erros: ${placar.err}`
+    : `Passo ${idx + 1} de ${passos.length}`;
+  if (fim) parar();
+}
+
+function avancar() { if (idx < passos.length - 1) { idx++; retorno = null; desenhar(); } }
+function recuar() { if (idx > 0) { idx--; retorno = null; desenhar(); } }
+
+function responder(troca) {
+  const p = passos[idx], a = p.arr[p.x], b = p.arr[p.y];
+  if (troca === p.troca) {
+    placar.ok++; idx++;
+    retorno = { ok: true, msg: "Isso! " + p.texto };
+  } else {
+    placar.err++;
+    retorno = { ok: false, msg: `Olhe de novo: ${a} ${a > b ? "é" : "não é"} maior que ${b}. A regra é trocar só quando o da esquerda é maior.` };
+  }
+  desenhar();
+}
+
+function escolher(k) {
+  const p = passos[idx];
+  if (k < p.lo) { placar.err++; retorno = { ok: false, msg: `O ${p.arr[k]} já está no lugar definitivo. Procure na parte cinza.` }; }
+  else if (k === p.certo) {
+    placar.ok++;
+    const cmp = passos[p.salto].comps - p.comps;
+    idx = p.salto;
+    retorno = { ok: true, msg: `Isso! Para ter certeza, o algoritmo fez ${cmp} ${cmp === 1 ? "comparação" : "comparações"} nesta passada.` };
+  } else { placar.err++; retorno = { ok: false, msg: `Ainda não: existe um número menor que ${p.arr[k]} na parte cinza.` }; }
+  desenhar();
+}
+
+function parar() { if (timer) { clearInterval(timer); timer = null; } $("tocar").textContent = "Reproduzir"; }
+function tocar() {
+  if (timer) { parar(); return; }
+  $("tocar").textContent = "Pausar";
+  const ms = [1600, 1100, 750, 450, 220][$("velocidade").value - 1];
+  timer = setInterval(avancar, ms);
+}
+
+function trocarModo(novo) {
+  modo = novo;
+  $("modo-assistir").setAttribute("aria-pressed", novo === "assistir");
+  $("modo-decidir").setAttribute("aria-pressed", novo === "decidir");
+  idx = 0; placar = { ok: 0, err: 0 }; parar();
+  retorno = novo === "decidir" ? { ok: true, msg: info.decidir } : null;
+  desenhar();
+}
+
+function aplicar() {
+  const partes = $("entrada").value.split(/[\s,;]+/).filter((s) => s !== "");
+  const nums = partes.map(Number);
+  if (nums.length < 3 || nums.length > 10) { $("erro").textContent = "Digite de 3 a 10 números."; return; }
+  if (nums.some((v) => !Number.isInteger(v) || v < 1 || v > 99)) { $("erro").textContent = "Use só números inteiros de 1 a 99."; return; }
+  $("erro").textContent = "";
+  lista = nums; montar();
+}
+
+function sortear() {
+  const n = 6 + Math.floor(Math.random() * 3), usados = [];
+  while (usados.length < n) { const v = 1 + Math.floor(Math.random() * 99); if (!usados.includes(v)) usados.push(v); }
+  $("erro").textContent = "";
+  lista = usados; montar();
+}
+
+document.title = info.titulo;
+$("titulo").textContent = info.titulo;
+$("lede").textContent = info.lede;
+info.codigo.forEach((l) => { const s = document.createElement("span"); s.textContent = l; $("codigo").appendChild(s); });
+info.legenda.forEach(([c, t]) => { const li = document.createElement("li"); li.innerHTML = `<i class="${c}"></i>`; li.append(t); $("legenda").appendChild(li); });
+$("proximo").addEventListener("click", avancar);
+$("voltar").addEventListener("click", recuar);
+$("tocar").addEventListener("click", tocar);
+$("velocidade").addEventListener("input", () => { if (timer) { parar(); tocar(); } });
+$("modo-assistir").addEventListener("click", () => trocarModo("assistir"));
+$("modo-decidir").addEventListener("click", () => trocarModo("decidir"));
+$("aplicar").addEventListener("click", aplicar);
+$("sortear").addEventListener("click", sortear);
+$("entrada").addEventListener("keydown", (e) => { if (e.key === "Enter") aplicar(); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "ArrowRight" && !$("proximo").disabled) avancar();
+  if (e.key === "ArrowLeft" && !$("voltar").disabled) recuar();
+});
+montar();
+</script>
+</body>
+</html>
