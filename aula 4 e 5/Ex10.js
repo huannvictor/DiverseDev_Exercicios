@@ -28,9 +28,9 @@ function diasNoMes(mes, ano) {
 console.log("dias no mes", diasNoMes(mes, ano));
 
 function dataValida(dia, mes, ano) {
-  if (dia > diasNoMes(mes, ano)) return false;
-  if (!diasNoMes(mes, ano)) return false;
-  if (diasNoMes(mes, ano) !== 29 && !ehBissexto(ano)) return false;
+  if (dia < 1 || dia > diasNoMes(mes, ano)) return false; // verifica se o dia é válido (entre 1 e 31)
+  if (!diasNoMes(mes, ano)) return false; // verifica se o mês é válido (entre 1 e 12)
+  if (diasNoMes(mes, ano) !== 29 && !ehBissexto(ano)) return false; // verifica se é bissexto e tem 29 dias em fevereiro
 
   return true;
 }
